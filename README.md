@@ -108,17 +108,24 @@ The `Attendee Dataset.xlsx` workbook serves as the historical CampusFest 2025 be
 
 ### 3.4 Five Ranked Growth Strategies (RICE Prioritization Table)
 
-Scoring formula: **`RICE = (Reach × Impact × Confidence) / Effort`** (Reach = projected 4-week external reach in hundreds or raw people scaled consistently; using Reach in qualified leads, Impact `0.25–3.0`, Confidence `0.0–1.0`, Effort in person-weeks):
+Scoring formula: **`RICE = (Reach × Impact × Confidence) / Effort`** (`Reach` = qualified external audience impacted over 4 weeks, `Impact` = `0.25–3.0`, `Confidence` = `0.0–1.0`, `Effort` = person-weeks):
 
-| Rank | Strategy (New / Expanded) | Reach (Leads) | Impact | Conf. | Effort (Wks) | RICE Score | Budget | Timeline | Expected Visitors | Test KPI | Dependencies, Risks & Overlap |
+| Rank | Strategy (New / Expanded) | Reach* | Impact | Conf. | Effort (Wks) | RICE Score | Budget | Timeline | Expected Visitors | Test KPI | Dependencies, Risks & Overlap |
 |---:|---|---:|---:|---:|---:|---:|---:|---|---:|---|---|
 | **1** | **College Club Co-Host Guilds + Inter-Campus Qualifier** *(Expanded `C04` + Net-New Qualifier)* | 1,200 | 3.0 | 0.90 | 3.0 | **1,080** | ₹75,000 | Wk 1–4 | **+720** | Club-code reg→visit ≥ `88%`, CAC ≤ `₹105` | Needs MOUs with 15+ Bengaluru student chapters by Wk 1; risk of academic exam clashes; low overlap with Paid Social. |
 | **2** | **Squad Pass (3-for-2 Group Ticket) + Waitlist Recovery** *(Net-New + `C05`)* | 1,000 | 2.5 | 0.85 | 2.5 | **850** | ₹45,000 | Wk 2–4 | **+560** | Group share rate ≥ `28%`, waitlist recovery ≥ `55%` | Requires multi-seat checkout flow + automated unlock alerts; cannibalizes ~10% solo referrals (`C05`), netted in forecast. |
-| **3** | **WhatsApp RSVP Concierge & 24h Gate QR Pre-Verify** *(Net-New Retention Layer)* | 1,800 | 2.0 | 0.85 | 4.0 | **765** | ₹35,000 | Wk 2–4 | **+320** *(no-show lift)* | Lift confirmed show-up from `77.0%` → `85%+` | Depends on WhatsApp Business template approval; risk of opt-out fatigue if >3 messages sent. |
+| **3** | **WhatsApp RSVP Concierge & 24h Gate QR Pre-Verify** *(Net-New Retention Layer)* | 1,800* | 2.0 | 0.85 | 4.0 | **765** | ₹35,000 | Wk 2–4 | **+320** *(no-show lift)* | Lift confirmed show-up from `77.0%` → `85%+` | Depends on WhatsApp Business template approval; risk of opt-out fatigue if >3 messages sent. |
 | **4** | **Bengaluru Tech Park & Bootcamp Weekend Pop-Ups** *(Net-New Offline B2C)* | 800 | 2.0 | 0.75 | 3.5 | **343** | ₹85,000 | Wk 2–3 | **+440** | On-spot QR scan→confirm ≥ `65%`, CAC ≤ `₹195` | Depends on venue permissions in Koramangala/HSR/Whitefield; weather & weekend traffic risk; captures builder segment outside colleges. |
 | **5** | **High-Intent Search + Campus Discord Micro-Drops** *(Optimized `C06` + `C07`)* | 650 | 1.5 | 0.85 | 3.0 | **276** | ₹40,000 | Wk 1–4 | **+360** | Search CPA ≤ `₹85`, Discord opt-in→visit ≥ `85%` | Limited Bengaluru search volume ceiling (`~650` intent queries); overlaps minimally with offline pop-ups. |
 
-*(Remaining `₹20,000` in Base / `₹1,00,000` in Stretch reserved for dynamic gate QR attribution tagging and mid-campaign winner scaling.)*
+*\*Note on Rank 3 Reach: `1,800` represents existing confirmed/warm registrants nudged via the WhatsApp RSVP Concierge rather than net-new top-of-funnel leads.*
+
+- **Reconciling RICE Total (`2,400`) to Forward Base (`2,600`) & Stretch (`3,500`):** The 5 ranked strategies deliver **`2,400` attributed visitors on `₹2,80,000`**. The remaining **`+200` visitors** in the `2,600` Base Plan (`₹3,00,000`) come from **`~110` organic peer walk-ins** (consistent with the `125` baseline walk-ins) plus **`+90` incremental visitors** from the **`₹20,000` dynamic reserve** (split `₹10K` QR gate attribution + `₹10K` Campus Ambassador sprint at `~₹110` CAC). In the **Stretch Plan (`₹3,80,000`, `3,500` visitors)**, the extra **`₹80,000`** scales Rank 1/Rank 2 college chapters and Squad Pass incentives (`+₹60K` at `~₹85` CAC ≈ `+705` visitors) plus Rank 5 search/Discord drops (`+₹20K` ≈ `+195` visitors).
+
+#### Scale / Pivot / Kill Decision Thresholds (Tied to Dashboard Signals)
+- **SCALE (`CAC < ₹100` & `Show-up ≥ 85%`, or Pre-Event `CPCR < ₹85` & `Reg→Conf ≥ 85%`):** Auto-unlock the `₹20K` Base / `₹80K` Stretch reserve into Rank 1 (`College Club Guilds`) and Rank 2 (`Squad Pass`).
+- **PIVOT / RECOVER (`Show-up 65–84%` or `>100` non-confirmed leads):** Trigger Rank 3 (`WhatsApp RSVP Concierge`) and targeted waitlist/cancelled recovery nudges 72h and 24h pre-event.
+- **STOP / KILL (`CAC > ₹200` or `Show-up < 65%`, or Pre-Event `CPCR > ₹150`):** Freeze spend immediately. Early failure signal for Rank 4 (`₹85K Tech Park Pop-Ups`): halt Week 3 booths after Week 2 if on-spot `QR scan → confirmed` falls below `50%` or projected CAC exceeds `₹200`, reallocating remaining funds to Rank 1/2.
 
 ### 3.5 Explicitly Deprioritized / Rejected Bets
 1. **Broad Paid Social Prospecting Scale-Up (`C02`):** **Rejected.** Historical CAC (`₹273.5`) is 3.4× worse than College Partnerships (`₹80.5`), with `58.6%` show-up (`240` confirmed no-shows). Only retargeting warm LP visitors (`≤ ₹20K` cap) is retained if needed.
