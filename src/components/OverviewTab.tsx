@@ -1,12 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowUpRight,
   Bot,
   CheckCircle2,
   PlusCircle,
+  Sparkles,
   TrendingDown,
   TrendingUp,
   Users,
@@ -37,6 +38,11 @@ interface OverviewTabProps {
   isDark: boolean;
   onCreateTaskFromSignal: (signal: DiagnosticSignal) => void;
   onInvestigateWithAi: (prompt: string) => void;
+  onApplyBudgetShift: (
+    fromId: string,
+    toId: string,
+    shiftAmount: number
+  ) => void;
 }
 
 export function OverviewTab({
@@ -44,8 +50,14 @@ export function OverviewTab({
   isDark,
   onCreateTaskFromSignal,
   onInvestigateWithAi,
+  onApplyBudgetShift,
 }: OverviewTabProps) {
   const { actuals, targets, campaigns, pacingSeries, signals } = view;
+
+  // Interactive Projected Outcomes controls right on Overview
+  const [shiftInr, setShiftInr] = useState(40000);
+  const [deployUnspent, setDeployUnspent] = useState(true);
+  const [recoveryRatePct, setRecoveryRatePct] = useState(50);
 
   const axisColor = isDark ? "#94a3b8" : "#475569";
   const gridColor = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(71, 85, 105, 0.14)";
@@ -57,18 +69,91 @@ export function OverviewTab({
   const regPct = targets.registrations > 0 ? (actuals.registrations / targets.registrations) * 100 : 0;
   const visPct = targets.visitors > 0 ? (actuals.visitors / targets.visitors) * 100 : 0;
 
+  // Projected Outcomes model
+  const projection = useMemo(() => {
+    const isPreEvent = actuals.visitors === 0 && view.asOfDate < "2025-04-12";
+    const paidSocial = campaigns.find((c) => c.id === "C02");
+    const targetScaleChannel =
+      campaigns.find((c) => c.id === "C05") ??
+      campaigns.find((c) => c.id === "C04") ??
+      campaigns[0];
+
+    if (isPreEvent) {
+      // Pre-event pacing forecast: project confirmed -> 77% benchmark show-up + unspent budget deployment
+      const currentDays = Math.max(1, pacingSeries.length);
+      const totalWindowDays = 87; // Jan 15 to Apr 11 pre-event window
+      const paceMultiplier = Math.min(2.2, Math.max(1, totalWindowDays / currentDays));
+      const projConfirmed = Math.round(actuals.confirmed * Math.min(1.35, paceMultiplier * 0.65));
+      const projVisitorsFromConf = Math.round(projConfirmed * 0.77);
+      const extraBudget = deployUnspent ? Math.max(0, view.unspentBudget) : 0;
+      const extraVisitors = Math.round(extraBudget / 80); // ₹80 assumed college/referral CAC
+      const projTotalVisitors = projVisitorsFromConf + extraVisitors;
+      const projSpend = actuals.spend + extraBudget;
+      return {
+        mode: "pre-event" as const,
+        projectedSpend: projSpend,
+        projectedVisitors: projTotalVisitors,
+        projectedCac: projTotalVisitors > 0 ? projSpend / projTotalVisitors : null,
+        shiftNetLift: extraVisitors,
+        recoveredLeads: 0,
+        fromName: paidSocial?.name ?? "Paid Social",
+        toName: targetScaleChannel?.name ?? "Student Referrals",
+        clampedShift: 0,
+      };
+    }
+
+    const clampedShift = paidSocial ? Math.min(shiftInr, paidSocial.spend) : 0;
+    const fromCac = paidSocial?.cac && paidSocial.cac > 0 ? paidSocial.cac : 273.5;
+    const toCac =
+      targetScaleChannel?.cac && targetScaleChannel.cac > 0
+        ? targetScaleChannel.cac
+        : 69.1;
+
+    const lostFromShift = Math.round(clampedShift / fromCac);
+    const gainedFromShift = Math.round(clampedShift / toCac);
+    const shiftNetLift = gainedFromShift - lostFromShift;
+
+    const unspentBudget = deployUnspent ? Math.max(0, view.unspentBudget) : 0;
+    const unspentLift = Math.round(unspentBudget / 80.5); // College Partnerships CAC benchmark
+
+    const warmPool = actuals.waitlisted + actuals.interested;
+    const recoveredLeads = Math.round(warmPool * (recoveryRatePct / 100) * 0.82);
+
+    const projectedVisitors = Math.max(
+      0,
+      actuals.visitors + shiftNetLift + unspentLift + recoveredLeads
+    );
+    const projectedSpend = actuals.spend + unspentBudget;
+    const projectedCac = projectedVisitors > 0 ? projectedSpend / projectedVisitors : null;
+
+    return {
+      mode: "scenario" as const,
+      projectedSpend,
+      projectedVisitors,
+      projectedCac,
+      shiftNetLift,
+      unspentLift,
+      recoveredLeads,
+      fromName: paidSocial?.name ?? "Paid Social",
+      toName: targetScaleChannel?.name ?? "Student Referrals",
+      clampedShift,
+      fromId: paidSocial?.id ?? "C02",
+      toId: targetScaleChannel?.id ?? "C05",
+    };
+  }, [actuals, campaigns, deployUnspent, pacingSeries.length, recoveryRatePct, shiftInr, view.asOfDate, view.unspentBudget]);
+
   const directionalSteps = [
-    { name: "Impressions", value: actuals.impressions, group: "Anonymous Platform" },
-    { name: "Clicks", value: actuals.clicks, group: "Anonymous Platform" },
-    { name: "LP Sessions", value: actuals.sessions, group: "Anonymous Platform" },
-    { name: "Reg Starts", value: actuals.regStarts, group: "Anonymous Platform" },
+    { name: "Impressions", value: actuals.impressions },
+    { name: "Clicks", value: actuals.clicks },
+    { name: "LP Sessions", value: actuals.sessions },
+    { name: "Reg Starts", value: actuals.regStarts },
   ];
 
   const personFunnelSteps = [
     { name: "Identified External", value: actuals.identifiedExternal, color: "#3b82f6" },
     { name: "Registered", value: actuals.registrations, color: "#6366f1" },
     { name: "Confirmed", value: actuals.confirmed, color: "#8b5cf6" },
-    { name: "Verified Visitors", value: actuals.visitors, color: "#10b981" },
+    { name: "Attr. Visitors", value: actuals.attributedVisitors, color: "#10b981" },
   ];
 
   const scatterData = campaigns
@@ -160,13 +245,193 @@ export function OverviewTab({
           icon={<Wallet className="w-4 h-4 text-violet-400" />}
         />
         <KpiCard
-          title="Show-Up Rate"
-          value={`${view.overallShowUpPct.toFixed(1)}%`}
-          subValue={`${actuals.visitors.toLocaleString("en-IN")} visitors / ${actuals.confirmed.toLocaleString("en-IN")} confirmed`}
-          badge={`${Math.max(0, actuals.confirmed - actuals.visitors)} net gap`}
-          badgeTone={view.overallShowUpPct >= 80 ? "good" : "warn"}
+          title="Confirmed Show-Up %"
+          value={actuals.visitors > 0 ? `${view.overallShowUpPct.toFixed(1)}%` : "Pre-event"}
+          subValue={
+            actuals.visitors > 0
+              ? `${actuals.attributedVisitors.toLocaleString("en-IN")} attr / ${actuals.confirmed.toLocaleString("en-IN")} confirmed`
+              : `${actuals.confirmed.toLocaleString("en-IN")} confirmed · awaiting event`
+          }
+          badge={
+            actuals.visitors > 0
+              ? `${view.confirmedNoShows} no-shows · +${actuals.walkIns} walk-ins`
+              : `${actuals.waitlisted + actuals.interested} warm leads`
+          }
+          badgeTone={
+            actuals.visitors === 0
+              ? "neutral"
+              : view.overallShowUpPct >= 80
+              ? "good"
+              : "warn"
+          }
           icon={<TrendingUp className="w-4 h-4 text-teal-400" />}
         />
+      </div>
+
+      {/* Projected Outcomes & Interactive Reallocation Preview */}
+      <div
+        className="rounded-xl border p-5"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-subtle)",
+        }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-violet-400" />
+            <div>
+              <h2 className="text-base font-semibold">
+                Projected Outcomes &amp; Reallocation Preview
+              </h2>
+              <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                Compare realized actuals against live scenario projections (linear CAC &amp; recovery assumptions explicitly separated from source facts).
+              </p>
+            </div>
+          </div>
+          <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full border border-violet-500/30 bg-violet-500/10 text-violet-400">
+            Projected Scenario (Assumption-Based)
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          {/* Interactive Controls */}
+          <div
+            className="lg:col-span-6 rounded-lg border p-4 space-y-3 text-xs"
+            style={{
+              backgroundColor: "var(--bg-surface-2)",
+              borderColor: "var(--border-subtle)",
+            }}
+          >
+            {projection.mode === "scenario" && (
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span>
+                    Shift from <strong>{projection.fromName}</strong> →{" "}
+                    <strong>{projection.toName}</strong>
+                  </span>
+                  <span className="font-bold text-blue-400">
+                    {formatINR(projection.clampedShift)}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={90000}
+                  step={5000}
+                  value={shiftInr}
+                  onChange={(e) => setShiftInr(Number(e.target.value))}
+                  className="w-full accent-blue-500"
+                />
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={deployUnspent}
+                  onChange={(e) => setDeployUnspent(e.target.checked)}
+                  className="accent-emerald-500"
+                />
+                <span>
+                  Deploy unspent budget ({formatINR(Math.max(0, view.unspentBudget))}) at ₹80.5 CAC
+                </span>
+              </label>
+
+              {projection.mode === "scenario" && (
+                <div className="flex items-center gap-2">
+                  <span>Recover waitlisted/interested ({actuals.waitlisted + actuals.interested}):</span>
+                  <select
+                    value={recoveryRatePct}
+                    onChange={(e) => setRecoveryRatePct(Number(e.target.value))}
+                    className="rounded border px-2 py-0.5 text-xs"
+                    style={{
+                      borderColor: "var(--border-subtle)",
+                      backgroundColor: "var(--bg-surface)",
+                    }}
+                  >
+                    <option value={0}>0%</option>
+                    <option value={25}>25%</option>
+                    <option value={50}>50%</option>
+                    <option value={75}>75%</option>
+                  </select>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Realized vs Projected Comparison Cards */}
+          <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div
+              className="rounded-lg border p-3.5"
+              style={{
+                backgroundColor: "var(--bg-surface-2)",
+                borderColor: "var(--border-subtle)",
+              }}
+            >
+              <div style={{ color: "var(--text-secondary)" }}>Projected Visitors</div>
+              <div className="text-xl font-bold text-emerald-400 mt-1">
+                {projection.projectedVisitors.toLocaleString("en-IN")}
+              </div>
+              <div className="text-[11px] mt-1" style={{ color: "var(--text-secondary)" }}>
+                vs {targets.visitors.toLocaleString("en-IN")} goal (
+                {projection.projectedVisitors >= targets.visitors ? "+" : ""}
+                {(projection.projectedVisitors - targets.visitors).toLocaleString("en-IN")})
+              </div>
+            </div>
+
+            <div
+              className="rounded-lg border p-3.5"
+              style={{
+                backgroundColor: "var(--bg-surface-2)",
+                borderColor: "var(--border-subtle)",
+              }}
+            >
+              <div style={{ color: "var(--text-secondary)" }}>Projected Blended CAC</div>
+              <div className="text-xl font-bold text-blue-400 mt-1">
+                {projection.projectedCac !== null
+                  ? `₹${projection.projectedCac.toFixed(1)}`
+                  : "—"}
+              </div>
+              <div className="text-[11px] mt-1" style={{ color: "var(--text-secondary)" }}>
+                vs {view.blendedCac !== null ? `₹${view.blendedCac.toFixed(1)} actual` : "pre-event"}
+              </div>
+            </div>
+
+            <div
+              className="rounded-lg border p-3.5 flex flex-col justify-between gap-2"
+              style={{
+                backgroundColor: "var(--bg-surface-2)",
+                borderColor: "var(--border-subtle)",
+              }}
+            >
+              <div>
+                <div style={{ color: "var(--text-secondary)" }}>Projected Net Lift</div>
+                <div className="text-xl font-bold text-violet-400 mt-1">
+                  +
+                  {(
+                    projection.projectedVisitors - actuals.visitors
+                  ).toLocaleString("en-IN")}
+                </div>
+              </div>
+              {projection.mode === "scenario" && projection.clampedShift > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onApplyBudgetShift(
+                      projection.fromId,
+                      projection.toId,
+                      projection.clampedShift
+                    )
+                  }
+                  className="w-full rounded bg-violet-600 hover:bg-violet-500 text-white py-1 text-[11px] font-semibold transition cursor-pointer"
+                >
+                  Apply {formatINR(projection.clampedShift)} Shift
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Funnel + Channel Efficiency */}
@@ -183,11 +448,11 @@ export function OverviewTab({
             <div>
               <h2 className="text-base font-semibold">Directional Growth Funnel</h2>
               <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                Top-of-funnel platform counts are directional (not deduplicated people); bottom stages are external person-level counts.
+                Platform counts are directional (not deduplicated people); bottom stages show external person-level counts and attributed show-up ({view.overallShowUpPct.toFixed(1)}%).
               </p>
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
-              +{actuals.walkIns} Unattributed Walk-ins Included in Visitors
+              +{actuals.walkIns} Unattributed Walk-ins (Incremental)
             </span>
           </div>
 
@@ -252,7 +517,7 @@ export function OverviewTab({
                   External Person-Level Funnel
                 </span>
                 <span className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
-                  {actuals.attributedVisitors.toLocaleString("en-IN")} attr + {actuals.walkIns} walk-in
+                  {actuals.attributedVisitors.toLocaleString("en-IN")} attr + {actuals.walkIns} walk-in = {actuals.visitors.toLocaleString("en-IN")}
                 </span>
               </div>
               <div className="h-52">
@@ -289,6 +554,8 @@ export function OverviewTab({
               </div>
               <div className="mt-2 flex flex-wrap gap-2 text-[11px]" style={{ color: "var(--text-secondary)" }}>
                 <span>Confirmed: {actuals.confirmed.toLocaleString("en-IN")}</span>
+                <span>·</span>
+                <span>No-shows: {view.confirmedNoShows}</span>
                 <span>·</span>
                 <span>Cancelled: {actuals.cancelled}</span>
                 <span>·</span>
@@ -393,7 +660,7 @@ export function OverviewTab({
       >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <h2 className="text-base font-semibold">Daily Pacing: Marketing Spend & External Registrations</h2>
+            <h2 className="text-base font-semibold">Daily Pacing: Marketing Spend &amp; External Registrations</h2>
             <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
               Strictly bounded up to {view.asOfDate} (IST). Vertical line marks the March 15 target revision.
             </p>
@@ -468,7 +735,7 @@ export function OverviewTab({
           <div>
             <h2 className="text-base font-semibold">Automated Diagnostic Signals (Scale / Pivot / Kill)</h2>
             <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-              Live rules computed from current campaign CAC, show-up rates, and non-confirmed funnel drop-offs.
+              Live rules computed from current campaign CAC, show-up / pre-event CPCR, and funnel drop-offs.
             </p>
           </div>
         </div>

@@ -33,6 +33,7 @@ const STARTER_PROMPTS = [
   "Diagnose why we missed the 2,200 visitor goal",
   "What if we shift ₹40K from Paid Social to Student Referrals?",
   "Which channel has the worst show-up rate?",
+  "Spin up a new ₹26,000 Bengaluru College Ambassador Sprint campaign",
   "Create a task for Meera Iyer to scale College Partnerships by April 10",
   "Which Instagram Reel drove the most check-ins?",
 ];
@@ -120,7 +121,7 @@ export function AiAnalystPanel({
                 </p>
                 <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                   Ask for root-cause diagnostics, live CAC/budget reallocation math, multi-turn
-                  channel drill-downs, or propose new Execution Board tasks and campaign updates
+                  channel drill-downs, or propose new campaigns &amp; Execution Board tasks
                   (confirmation-gated before any state mutation). Unsupported questions outside the
                   workbook are explicitly flagged.
                 </p>
@@ -224,7 +225,7 @@ export function AiAnalystPanel({
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask about CAC, show-up drop-offs, budget shifts, or propose a task..."
+          placeholder="Ask about CAC, show-up drop-offs, budget shifts, or launch a campaign/task..."
           className="flex-1 rounded-lg border px-3 py-2 text-xs bg-transparent focus:outline-none focus:ring-2 focus:ring-blue-500"
           style={{ borderColor: "var(--border-subtle)" }}
         />
@@ -251,6 +252,13 @@ function ActionConfirmationCard({
   onCancel: () => void;
 }) {
   const { action, status } = record;
+  const headerLabel =
+    action.type === "create_task"
+      ? "Proposed Action: Create Execution Task"
+      : action.type === "create_campaign"
+      ? "Proposed Action: Launch New Campaign"
+      : "Proposed Action: Update Campaign";
+
   return (
     <div
       className="rounded-lg border p-3.5 space-y-2.5"
@@ -266,9 +274,7 @@ function ActionConfirmationCard({
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-bold uppercase tracking-wider text-violet-400">
-          {action.type === "create_task"
-            ? "Proposed Action: Create Execution Task"
-            : "Proposed Action: Update Campaign"}
+          {headerLabel}
         </span>
         {status !== "pending" && (
           <span
@@ -300,6 +306,35 @@ function ActionConfirmationCard({
             </span>
             <span>
               <strong>Priority:</strong> {action.priority}
+            </span>
+          </div>
+          <div style={{ color: "var(--text-secondary)" }}>
+            <strong>Rationale:</strong> {action.rationale}
+          </div>
+        </div>
+      ) : action.type === "create_campaign" ? (
+        <div className="space-y-1 text-xs">
+          <div>
+            <strong>Campaign:</strong> {action.name} ({action.channel})
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1" style={{ color: "var(--text-secondary)" }}>
+            <span>
+              <strong>Owner:</strong> {action.owner}
+            </span>
+            <span>
+              <strong>Spend:</strong> {formatINR(action.spendInr)}
+            </span>
+            <span>
+              <strong>Proj. Regs:</strong> {action.projectedRegistrations}
+            </span>
+            <span>
+              <strong>Proj. Confirmed:</strong> {action.projectedConfirmed}
+            </span>
+            <span>
+              <strong>Proj. Visitors:</strong> {action.projectedVisitors}
+            </span>
+            <span>
+              <strong>Status:</strong> {action.status}
             </span>
           </div>
           <div style={{ color: "var(--text-secondary)" }}>

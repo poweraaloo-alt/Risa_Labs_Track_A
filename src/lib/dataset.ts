@@ -53,8 +53,8 @@ interface BaselineFile {
 
 const baseline = baselineRaw as unknown as BaselineFile;
 
-export const STORAGE_KEY = "risa_growth_center_track_a_v1";
-export const SCHEMA_VERSION = 1;
+export const STORAGE_KEY = "risa_growth_center_track_a_v2";
+export const SCHEMA_VERSION = 2;
 export const DEFAULT_AS_OF_DATE = baseline.metadata.historyEnd; // 2025-04-20
 
 export const QUICK_SNAPSHOT_PILLS = [
@@ -72,9 +72,9 @@ export function getInitialPersistedState(): PersistedState {
   return {
     schemaVersion: SCHEMA_VERSION,
     asOfDate: DEFAULT_AS_OF_DATE,
-    campaignEdits: {},
-    customCampaigns: [],
-    deletedCampaignIds: [],
+    campaignEditsByDate: {},
+    customCampaignsByDate: {},
+    deletedCampaignIdsByDate: {},
     tasks: baseline.metadata.initialTasks.map((t) => ({ ...t })),
     chatMessages: [],
   };
@@ -105,16 +105,12 @@ function decodeActuals(ac: number[]): SnapshotActuals {
 }
 
 function getDefaultCampaignStatus(
-  id: string,
   cac: number | null,
   showUpPct: number,
   visitors: number
 ): CampaignStatus {
   if (cac !== null && cac < 100 && showUpPct >= 85 && visitors >= 50) {
     return "Scaling";
-  }
-  if (id === "C02" || id === "C03") {
-    return "Active";
   }
   return "Active";
 }
@@ -132,7 +128,10 @@ export function buildLiveSnapshotView(state: PersistedState): LiveSnapshotView {
   const rawSnap = baseline.dailySnapshots[safeDate];
   const targetPlan = baseline.metadata.targets[rawSnap.ti] ?? baseline.metadata.targets[0];
   const baseActuals = decodeActuals(rawSnap.ac);
-  const deletedSet = new Set(state.deletedCampaignIds);
+
+  const dateEdits = state.campaignEditsByDate[safeDate] ?? {};
+  const dateCustom = state.customCampaignsByDate[safeDate] ?? [];
+  const deletedSet = new Set(state.deletedCampaignIdsByDate[safeDate] ?? []);
 
   let deltaSpend = 0;
   let deltaRegs = 0;
@@ -156,7 +155,7 @@ export function buildLiveSnapshotView(state: PersistedState): LiveSnapshotView {
       continue;
     }
 
-    const edit: CampaignEdit | undefined = state.campaignEdits[meta.id];
+    const edit: CampaignEdit | undefined = dateEdits[meta.id];
     const spend = edit?.spend !== undefined ? edit.spend : baseSpend;
     const registrations = edit?.registrations !== undefined ? edit.registrations : baseRegs;
     const confirmed = edit?.confirmed !== undefined ? edit.confirmed : baseConfirmed;
@@ -170,7 +169,7 @@ export function buildLiveSnapshotView(state: PersistedState): LiveSnapshotView {
     const showUpPct = confirmed > 0 ? round1((visitors / confirmed) * 100) : 0;
     const cac = visitors > 0 ? round1(spend / visitors) : null;
     const regToConfirmedPct = registrations > 0 ? round1((confirmed / registrations) * 100) : 0;
-    const defaultStatus = getDefaultCampaignStatus(meta.id, cac, showUpPct, visitors);
+    const defaultStatus = getDefaultCampaignStatus(cac, showUpPct, visitors);
 
     campaigns.push({
       id: meta.id,
@@ -199,9 +198,9 @@ export function buildLiveSnapshotView(state: PersistedState): LiveSnapshotView {
     });
   }
 
-  for (const custom of state.customCampaigns) {
+  for (const custom of dateCustom) {
     if (deletedSet.has(custom.id)) continue;
-    const edit = state.campaignEdits[custom.id];
+    const edit = dateEdits[custom.id];
     const spend = edit?.spend ?? custom.spend;
     const registrations = edit?.registrations ?? custom.registrations;
     const confirmed = edit?.confirmed ?? custom.confirmed;
@@ -259,7 +258,10 @@ export function buildLiveSnapshotView(state: PersistedState): LiveSnapshotView {
   };
 
   const blendedCac = visitors > 0 ? round1(spend / visitors) : null;
-  const overallShowUpPct = confirmed > 0 ? round1((visitors / confirmed) * 100) : 0;
+  const attributedCac = attributedVisitors > 0 ? round1(spend / attributedVisitors) : null;
+  // Confirmed Show-Up Rate strictly divides campaign-attributed visitors by confirmed registrations (excludes unattributed walk-ins)
+  const overallShowUpPct = confirmed > 0 ? round1((attributedVisitors / confirmed) * 100) : 0;
+  const confirmedNoShows = Math.max(0, confirmed - attributedVisitors);
   const unspentBudget = targetPlan.budget - spend;
 
   // Build daily pacing series up to safeDate
@@ -298,7 +300,9 @@ export function buildLiveSnapshotView(state: PersistedState): LiveSnapshotView {
     actuals,
     campaigns,
     blendedCac,
+    attributedCac,
     overallShowUpPct,
+    confirmedNoShows,
     unspentBudget,
     pacingSeries,
     signals,
@@ -337,11 +341,13 @@ export function buildLiveContextPayload(
       uniqueVerifiedVisitors: view.actuals.visitors,
       attributedVisitors: view.actuals.attributedVisitors,
       unattributedWalkIns: view.actuals.walkIns,
+      confirmedNoShows: view.confirmedNoShows,
       day1Visitors: view.actuals.day1Visitors,
       day2Visitors: view.actuals.day2Visitors,
       bothDaysVisitors: view.actuals.bothDaysVisitors,
       blendedCacInr: view.blendedCac,
-      overallShowUpPct: view.overallShowUpPct,
+      attributedCacInr: view.attributedCac,
+      confirmedShowUpPct: view.overallShowUpPct,
     },
     campaigns: view.campaigns.map((c) => ({
       id: c.id,
@@ -382,9 +388,18 @@ export function buildLiveContextPayload(
 }
 
 export function countStateMutations(state: PersistedState): number {
-  const editedCampaigns = Object.keys(state.campaignEdits).length;
-  const customCampaigns = state.customCampaigns.length;
-  const deletedCampaigns = state.deletedCampaignIds.length;
+  const editedCampaigns = Object.values(state.campaignEditsByDate).reduce(
+    (sum, m) => sum + Object.keys(m).length,
+    0
+  );
+  const customCampaigns = Object.values(state.customCampaignsByDate).reduce(
+    (sum, arr) => sum + arr.length,
+    0
+  );
+  const deletedCampaigns = Object.values(state.deletedCampaignIdsByDate).reduce(
+    (sum, arr) => sum + arr.length,
+    0
+  );
   const baseTasks = baseline.metadata.initialTasks;
   const tasksChanged =
     JSON.stringify(state.tasks) !== JSON.stringify(baseTasks) ? 1 : 0;

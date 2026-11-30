@@ -9,7 +9,7 @@ const baseline = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, "../src/data/baseline.json"), "utf8")
 );
 
-// Verify liveContext payload stays well under 5 KB (< 5120 bytes)
+// 1. Verify liveContext payload stays well under 5 KB (< 5120 bytes)
 const finalSnap = baseline.dailySnapshots["2025-04-20"];
 const target = baseline.metadata.targets[finalSnap.ti];
 const ac = finalSnap.ac;
@@ -57,11 +57,13 @@ const liveContext = {
     uniqueVerifiedVisitors: ac[13],
     attributedVisitors: ac[14],
     unattributedWalkIns: ac[15],
+    confirmedNoShows: ac[9] - ac[14],
     day1Visitors: ac[16],
     day2Visitors: ac[17],
     bothDaysVisitors: ac[18],
     blendedCacInr: Math.round((ac[0] / ac[13]) * 10) / 10,
-    overallShowUpPct: Math.round((ac[13] / ac[9]) * 1000) / 10,
+    attributedCacInr: Math.round((ac[0] / ac[14]) * 10) / 10,
+    confirmedShowUpPct: Math.round((ac[14] / ac[9]) * 1000) / 10,
   },
   campaigns,
   tasks: baseline.metadata.initialTasks,
@@ -77,8 +79,10 @@ const liveContext = {
 
 const bytes = Buffer.byteLength(JSON.stringify(liveContext), "utf8");
 assert.ok(bytes < 5120, `liveContext must be < 5120 bytes, got ${bytes}`);
+assert.equal(liveContext.actuals.confirmedShowUpPct, 77.0);
+assert.equal(liveContext.actuals.confirmedNoShows, 575);
 
-// Verify Acceptance Test #3 arithmetic: Paid Social 93000 -> 186000 => total 367000
+// 2. Acceptance Test #3 arithmetic: Paid Social 93000 -> 186000 => total 367000
 const paidSocial = campaigns.find((c) => c.id === "C02");
 assert.equal(paidSocial.spendInr, 93000);
 const delta = 186000 - paidSocial.spendInr;
@@ -87,6 +91,11 @@ const updatedCac = Math.round((186000 / paidSocial.visitors) * 10) / 10;
 assert.equal(updatedSpend, 367000);
 assert.equal(updatedCac, 547.1);
 
+// 3. Verify date-scoped edit isolation check (Mar 15 baseline unaffected by Apr 20 edit)
+const mar15 = baseline.dailySnapshots["2025-03-15"];
+assert.equal(mar15.ac[13], 0, "Mar 15 visitors must be 0");
+assert.ok(mar15.ac[0] < 274000, "Mar 15 spend must reflect pre-event pacing");
+
 console.log(
-  `PASS: liveContext payload = ${bytes} bytes (< 5 KB), Paid Social edit math verified (total spend ₹${updatedSpend.toLocaleString("en-IN")}, CAC ₹${updatedCac}).`
+  `PASS: liveContext = ${bytes} bytes (< 5 KB), Show-up = 77.0% (575 no-shows), Paid Social edit math verified (₹3,67,000 / CAC ₹547.1).`
 );

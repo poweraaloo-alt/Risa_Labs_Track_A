@@ -104,41 +104,97 @@ export function GrowthCenterApp() {
   };
 
   const handleEditCampaign = (id: string, edit: CampaignEdit) => {
-    setState((prev) => ({
-      ...prev,
-      campaignEdits: {
-        ...prev.campaignEdits,
-        [id]: {
-          ...prev.campaignEdits[id],
-          ...edit,
+    setState((prev) => {
+      const d = view.asOfDate;
+      const dateEdits = prev.campaignEditsByDate[d] ?? {};
+      return {
+        ...prev,
+        campaignEditsByDate: {
+          ...prev.campaignEditsByDate,
+          [d]: {
+            ...dateEdits,
+            [id]: {
+              ...dateEdits[id],
+              ...edit,
+            },
+          },
         },
-      },
-    }));
+      };
+    });
   };
 
   const handleAddCampaign = (campaign: Omit<CustomCampaign, "id">) => {
     setState((prev) => {
-      const nextNum = 8 + prev.customCampaigns.length;
+      const d = view.asOfDate;
+      const existing = prev.customCampaignsByDate[d] ?? [];
+      const nextNum = 8 + existing.length;
       const id = `C${String(nextNum).padStart(2, "0")}`;
       return {
         ...prev,
-        customCampaigns: [...prev.customCampaigns, { ...campaign, id }],
+        customCampaignsByDate: {
+          ...prev.customCampaignsByDate,
+          [d]: [...existing, { ...campaign, id }],
+        },
       };
     });
   };
 
   const handleDeleteCampaign = (id: string) => {
     setState((prev) => {
-      const isCustom = prev.customCampaigns.some((c) => c.id === id);
+      const d = view.asOfDate;
+      const existingCustom = prev.customCampaignsByDate[d] ?? [];
+      const isCustom = existingCustom.some((c) => c.id === id);
       if (isCustom) {
         return {
           ...prev,
-          customCampaigns: prev.customCampaigns.filter((c) => c.id !== id),
+          customCampaignsByDate: {
+            ...prev.customCampaignsByDate,
+            [d]: existingCustom.filter((c) => c.id !== id),
+          },
         };
       }
+      const existingDeleted = prev.deletedCampaignIdsByDate[d] ?? [];
       return {
         ...prev,
-        deletedCampaignIds: Array.from(new Set([...prev.deletedCampaignIds, id])),
+        deletedCampaignIdsByDate: {
+          ...prev.deletedCampaignIdsByDate,
+          [d]: Array.from(new Set([...existingDeleted, id])),
+        },
+      };
+    });
+  };
+
+  const handleApplyBudgetShift = (
+    fromId: string,
+    toId: string,
+    shiftAmount: number
+  ) => {
+    const fromCamp = view.campaigns.find((c) => c.id === fromId);
+    const toCamp = view.campaigns.find((c) => c.id === toId);
+    if (!fromCamp || !toCamp || fromCamp.id === toCamp.id || shiftAmount <= 0) {
+      return;
+    }
+    const clamped = Math.min(shiftAmount, fromCamp.spend);
+    setState((prev) => {
+      const d = view.asOfDate;
+      const dateEdits = prev.campaignEditsByDate[d] ?? {};
+      return {
+        ...prev,
+        campaignEditsByDate: {
+          ...prev.campaignEditsByDate,
+          [d]: {
+            ...dateEdits,
+            [fromCamp.id]: {
+              ...dateEdits[fromCamp.id],
+              spend: Math.max(0, fromCamp.spend - clamped),
+            },
+            [toCamp.id]: {
+              ...dateEdits[toCamp.id],
+              spend: toCamp.spend + clamped,
+              status: "Scaling",
+            },
+          },
+        },
       };
     });
   };
@@ -264,6 +320,8 @@ export function GrowthCenterApp() {
   };
 
   const handleConfirmAction = (messageId: string, action: ProposedAction) => {
+    const d = view.asOfDate;
+
     if (action.type === "create_task") {
       const matchedCamp = view.campaigns.find(
         (c) => c.name.toLowerCase() === action.campaignName.toLowerCase()
@@ -292,7 +350,56 @@ export function GrowthCenterApp() {
         chatMessages: [
           ...prev.chatMessages.map((m) =>
             m.id === messageId && m.proposedAction
-              ? { ...m, proposedAction: { ...m.proposedAction, status: "confirmed" as const } }
+              ? {
+                  ...m,
+                  proposedAction: {
+                    ...m.proposedAction,
+                    status: "confirmed" as const,
+                  },
+                }
+              : m
+          ),
+          confirmMsg,
+        ],
+      }));
+    } else if (action.type === "create_campaign") {
+      const existingCustom = state.customCampaignsByDate[d] ?? [];
+      const nextNum = 8 + existingCustom.length;
+      const newId = `C${String(nextNum).padStart(2, "0")}`;
+      const newCampaign: CustomCampaign = {
+        id: newId,
+        name: action.name,
+        channel: action.channel,
+        owner: action.owner,
+        status: action.status,
+        spend: action.spendInr,
+        budgetAllocation: action.budgetAllocationInr,
+        registrations: action.projectedRegistrations,
+        confirmed: action.projectedConfirmed,
+        visitors: action.projectedVisitors,
+      };
+      const confirmMsg: ChatMessage = {
+        id: `msg-${Date.now()}-c`,
+        role: "assistant",
+        content: `Confirmed & Applied: Launched **${newCampaign.name}** (${newCampaign.id}) on **${d}** with ₹${newCampaign.spend.toLocaleString("en-IN")} spend and ${newCampaign.visitors} projected visitors. All KPIs and the Campaigns table are updated.`,
+        timestamp: new Date().toISOString(),
+      };
+      setState((prev) => ({
+        ...prev,
+        customCampaignsByDate: {
+          ...prev.customCampaignsByDate,
+          [d]: [...(prev.customCampaignsByDate[d] ?? []), newCampaign],
+        },
+        chatMessages: [
+          ...prev.chatMessages.map((m) =>
+            m.id === messageId && m.proposedAction
+              ? {
+                  ...m,
+                  proposedAction: {
+                    ...m.proposedAction,
+                    status: "confirmed" as const,
+                  },
+                }
               : m
           ),
           confirmMsg,
@@ -306,7 +413,7 @@ export function GrowthCenterApp() {
       const confirmMsg: ChatMessage = {
         id: `msg-${Date.now()}-c`,
         role: "assistant",
-        content: `Confirmed & Applied: Updated **${action.campaignName}** (${action.campaignId})${
+        content: `Confirmed & Applied: Updated **${action.campaignName}** (${action.campaignId}) on **${d}**${
           action.newSpendInr !== undefined
             ? ` spend to ₹${action.newSpendInr.toLocaleString("en-IN")}`
             : ""
@@ -314,24 +421,36 @@ export function GrowthCenterApp() {
         timestamp: new Date().toISOString(),
       };
 
-      setState((prev) => ({
-        ...prev,
-        campaignEdits: {
-          ...prev.campaignEdits,
-          [action.campaignId]: {
-            ...prev.campaignEdits[action.campaignId],
-            ...edit,
+      setState((prev) => {
+        const dateEdits = prev.campaignEditsByDate[d] ?? {};
+        return {
+          ...prev,
+          campaignEditsByDate: {
+            ...prev.campaignEditsByDate,
+            [d]: {
+              ...dateEdits,
+              [action.campaignId]: {
+                ...dateEdits[action.campaignId],
+                ...edit,
+              },
+            },
           },
-        },
-        chatMessages: [
-          ...prev.chatMessages.map((m) =>
-            m.id === messageId && m.proposedAction
-              ? { ...m, proposedAction: { ...m.proposedAction, status: "confirmed" as const } }
-              : m
-          ),
-          confirmMsg,
-        ],
-      }));
+          chatMessages: [
+            ...prev.chatMessages.map((m) =>
+              m.id === messageId && m.proposedAction
+                ? {
+                    ...m,
+                    proposedAction: {
+                      ...m.proposedAction,
+                      status: "confirmed" as const,
+                    },
+                  }
+                : m
+            ),
+            confirmMsg,
+          ],
+        };
+      });
     }
   };
 
@@ -394,7 +513,6 @@ export function GrowthCenterApp() {
 
             {/* Right Global Controls */}
             <div className="flex flex-wrap items-center gap-2">
-              {/* Mutation Counter + Reset */}
               <span
                 className={`text-xs font-medium px-2.5 py-1.5 rounded-lg border ${
                   mutationCount > 0
@@ -443,7 +561,6 @@ export function GrowthCenterApp() {
 
           {/* Snapshot Date Selector + Nav Tabs */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            {/* Navigation Tabs */}
             <nav className="flex flex-wrap items-center gap-1">
               {navItems.map((item) => {
                 const active = activeTab === item.id;
@@ -466,7 +583,6 @@ export function GrowthCenterApp() {
               })}
             </nav>
 
-            {/* Time-Travel As-of-Date Controls */}
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <div className="flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-blue-400" />
@@ -531,6 +647,7 @@ export function GrowthCenterApp() {
             isDark={isDark}
             onCreateTaskFromSignal={handleCreateTaskFromSignal}
             onInvestigateWithAi={handleInvestigateWithAi}
+            onApplyBudgetShift={handleApplyBudgetShift}
           />
         )}
         {activeTab === "campaigns" && (

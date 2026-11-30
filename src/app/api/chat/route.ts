@@ -89,6 +89,67 @@ const proposeUpdateCampaignDecl: FunctionDeclaration = {
   },
 };
 
+const proposeCreateCampaignDecl: FunctionDeclaration = {
+  name: "propose_create_campaign",
+  description:
+    "Propose spinning up a net-new campaign in the Campaigns portfolio. Does NOT mutate state until the user clicks Confirm & Apply.",
+  parameters: {
+    type: Type.OBJECT,
+    properties: {
+      name: {
+        type: Type.STRING,
+        description: "Readable name for the new campaign (e.g., Bengaluru College Ambassador Sprint).",
+      },
+      channel: {
+        type: Type.STRING,
+        description: "Marketing channel slug (e.g., ambassadors, campus_clubs, squad_pass, whatsapp_recovery).",
+      },
+      owner: {
+        type: Type.STRING,
+        description: "Team owner (e.g., Meera Iyer, Arjun Verma, Nisha Rao, Dev Malhotra).",
+      },
+      spend_inr: {
+        type: Type.NUMBER,
+        description: "Initial spend / committed budget in whole INR (e.g., 26000).",
+      },
+      budget_allocation_inr: {
+        type: Type.NUMBER,
+        description: "Approved budget allocation in whole INR.",
+      },
+      projected_registrations: {
+        type: Type.NUMBER,
+        description: "Projected external registrations (estimated from benchmark CAC/conversion).",
+      },
+      projected_confirmed: {
+        type: Type.NUMBER,
+        description: "Projected confirmed registrations.",
+      },
+      projected_visitors: {
+        type: Type.NUMBER,
+        description: "Projected verified external visitors.",
+      },
+      status: {
+        type: Type.STRING,
+        description: "Initial status: Active or Scaling.",
+      },
+      rationale: {
+        type: Type.STRING,
+        description: "Clear rationale explaining the expected CAC/show-up benchmark assumption vs observed baseline.",
+      },
+    },
+    required: [
+      "name",
+      "channel",
+      "owner",
+      "spend_inr",
+      "projected_registrations",
+      "projected_confirmed",
+      "projected_visitors",
+      "rationale",
+    ],
+  },
+};
+
 function buildSystemInstruction(
   snapshotDate: string,
   liveContext: LiveContextPayload
@@ -98,13 +159,20 @@ You must answer STRICTLY from the LIVE_CONTEXT JSON below (active snapshot date:
 
 CRITICAL GROUNDING & MATH RULES:
 1. NEVER fabricate metrics, percentages, dates, creative names, or records not present in LIVE_CONTEXT.
-2. Perform exact arithmetic from LIVE_CONTEXT and briefly show the formula (e.g., "CAC = ₹1,86,000 / 340 = ₹547.1", "Confirmed no-shows = 580 - 340 = 240", "Show-up % = 340 / 580 = 58.6%").
-3. Explicitly separate **Observed Source Facts** from **Assumptions/Projections** (for example, when simulating shifting ₹40,000 from Paid Social to Student Referrals at current CAC, label linear marginal CAC as an assumption).
-4. Note the 125 unattributed walk-ins caveat when discussing total visitors (${liveContext.actuals.attributedVisitors} campaign-attributed + ${liveContext.actuals.unattributedWalkIns} unattributed walk-ins = ${liveContext.actuals.uniqueVerifiedVisitors} total unique external verified visitors) and remember top-of-funnel impressions/clicks/reach are directional, not deduplicated people.
+2. Perform exact arithmetic from LIVE_CONTEXT and briefly show the formula:
+   - Campaign-level CAC = spendInr / visitors. Blended CAC = spendInr / uniqueVerifiedVisitors.
+   - Confirmed Show-Up Rate = attributedVisitors / confirmed (${liveContext.actuals.attributedVisitors} / ${liveContext.actuals.confirmed} = ${liveContext.actuals.confirmedShowUpPct}%), leaving ${liveContext.actuals.confirmedNoShows} confirmed no-shows.
+   - Incremental walk-ins (${liveContext.actuals.unattributedWalkIns}) are added separately to attributed visitors (${liveContext.actuals.attributedVisitors}) to reach ${liveContext.actuals.uniqueVerifiedVisitors} total unique external verified visitors; NEVER mix unattributed walk-ins into the confirmed show-up numerator.
+3. Explicitly separate **Observed Source Facts** from **Assumptions/Projections** (for example, when simulating shifting ₹40,000 from Paid Social to Student Referrals or estimating outcomes for a net-new campaign, label linear marginal CAC as an assumption).
+4. Remember top-of-funnel impressions/clicks/reach are directional platform counts, not deduplicated people.
 5. MANDATORY UNCERTAINTY REFUSAL: If the user asks about anything NOT present in LIVE_CONTEXT — including creative-level Instagram/Reel/ad-set performance, email open-rate causality, sponsor activation uplift, attendee demographics/college names/locations, NPS/satisfaction scores, or post-event retention — you MUST explicitly state:
    "The current dataset does not contain [X], so I cannot support that conclusion."
    Then briefly explain what additional data would be required.
-6. ACTION EXECUTION: When the user asks to create a task or update a campaign's spend/status, call \`propose_create_task\` or \`propose_update_campaign\` instead of claiming you already changed it. Wait for user confirmation.
+6. ACTION EXECUTION:
+   - When the user asks to create a task -> call \`propose_create_task\`.
+   - When the user asks to update an existing campaign's spend or status -> call \`propose_update_campaign\`.
+   - When the user asks to spin up / launch / create a net-new campaign -> call \`propose_create_campaign\`.
+   Never claim a mutation has already happened before the user clicks Confirm & Apply.
 
 LIVE_CONTEXT:
 ${JSON.stringify(liveContext)}`;
@@ -153,7 +221,9 @@ export async function POST(req: Request) {
     );
     if (liveContextBytes > 5120) {
       return NextResponse.json(
-        { error: `liveContext payload too large (${liveContextBytes} bytes > 5120 byte limit).` },
+        {
+          error: `liveContext payload too large (${liveContextBytes} bytes > 5120 byte limit).`,
+        },
         { status: 413 }
       );
     }
@@ -170,6 +240,16 @@ export async function POST(req: Request) {
       body.liveContext
     );
 
+    const tools = [
+      {
+        functionDeclarations: [
+          proposeCreateTaskDecl,
+          proposeUpdateCampaignDecl,
+          proposeCreateCampaignDecl,
+        ],
+      },
+    ];
+
     let modelUsed = PRIMARY_MODEL;
     let response;
     try {
@@ -179,14 +259,7 @@ export async function POST(req: Request) {
         config: {
           systemInstruction,
           temperature: 0.2,
-          tools: [
-            {
-              functionDeclarations: [
-                proposeCreateTaskDecl,
-                proposeUpdateCampaignDecl,
-              ],
-            },
-          ],
+          tools,
         },
       });
     } catch (primaryErr) {
@@ -201,14 +274,7 @@ export async function POST(req: Request) {
         config: {
           systemInstruction,
           temperature: 0.2,
-          tools: [
-            {
-              functionDeclarations: [
-                proposeCreateTaskDecl,
-                proposeUpdateCampaignDecl,
-              ],
-            },
-          ],
+          tools,
         },
       });
     }
@@ -251,15 +317,48 @@ export async function POST(req: Request) {
           newStatus: normalizeStatus(args.new_status),
           rationale: String(args.rationale ?? "Recommended by AI Growth Analyst."),
         };
+      } else if (fc.name === "propose_create_campaign") {
+        const spend = Math.max(0, Math.round(Number(args.spend_inr ?? 0)));
+        const alloc = Math.max(
+          spend,
+          Math.round(Number(args.budget_allocation_inr ?? spend))
+        );
+        proposedAction = {
+          type: "create_campaign",
+          name: String(args.name ?? "New Growth Campaign"),
+          channel: String(args.channel ?? "ambassadors"),
+          owner: String(args.owner ?? "Meera Iyer"),
+          spendInr: spend,
+          budgetAllocationInr: alloc,
+          projectedRegistrations: Math.max(
+            0,
+            Math.round(Number(args.projected_registrations ?? 0))
+          ),
+          projectedConfirmed: Math.max(
+            0,
+            Math.round(Number(args.projected_confirmed ?? 0))
+          ),
+          projectedVisitors: Math.max(
+            0,
+            Math.round(Number(args.projected_visitors ?? 0))
+          ),
+          status: normalizeStatus(args.status) ?? "Active",
+          rationale: String(
+            args.rationale ?? "Proposed net-new growth campaign."
+          ),
+        };
       }
     }
 
     let reply = response.text?.trim() ?? "";
     if (!reply && proposedAction) {
-      reply =
-        proposedAction.type === "create_task"
-          ? `I've prepared a task proposal for **${proposedAction.owner}** on **${proposedAction.campaignName}**. Review the details below and click **Confirm & Apply** to add it to the Execution Board.`
-          : `I've prepared a campaign update proposal for **${proposedAction.campaignName}**. Review the details below and click **Confirm & Apply** to update the live dashboard.`;
+      if (proposedAction.type === "create_task") {
+        reply = `I've prepared a task proposal for **${proposedAction.owner}** on **${proposedAction.campaignName}**. Review the details below and click **Confirm & Apply** to add it to the Execution Board.`;
+      } else if (proposedAction.type === "create_campaign") {
+        reply = `I've prepared a net-new campaign proposal for **${proposedAction.name}** (₹${proposedAction.spendInr.toLocaleString("en-IN")} spend). Review the projected benchmarks below and click **Confirm & Apply** to launch it in your portfolio.`;
+      } else {
+        reply = `I've prepared a campaign update proposal for **${proposedAction.campaignName}**. Review the details below and click **Confirm & Apply** to update the live dashboard.`;
+      }
     }
 
     return NextResponse.json({
@@ -269,7 +368,9 @@ export async function POST(req: Request) {
     });
   } catch (err: unknown) {
     const message =
-      err instanceof Error ? err.message : "Unexpected error calling AI Growth Analyst.";
+      err instanceof Error
+        ? err.message
+        : "Unexpected error calling AI Growth Analyst.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

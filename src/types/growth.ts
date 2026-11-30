@@ -131,7 +131,24 @@ export interface ProposedCampaignAction {
   rationale: string;
 }
 
-export type ProposedAction = ProposedTaskAction | ProposedCampaignAction;
+export interface ProposedCreateCampaignAction {
+  type: "create_campaign";
+  name: string;
+  channel: string;
+  owner: string;
+  spendInr: number;
+  budgetAllocationInr: number;
+  projectedRegistrations: number;
+  projectedConfirmed: number;
+  projectedVisitors: number;
+  status: CampaignStatus;
+  rationale: string;
+}
+
+export type ProposedAction =
+  | ProposedTaskAction
+  | ProposedCampaignAction
+  | ProposedCreateCampaignAction;
 
 export interface ChatActionRecord {
   id: string;
@@ -151,9 +168,12 @@ export interface ChatMessage {
 export interface PersistedState {
   schemaVersion: number;
   asOfDate: string;
-  campaignEdits: Record<string, CampaignEdit>;
-  customCampaigns: CustomCampaign[];
-  deletedCampaignIds: string[];
+  /** Keyed by asOfDate -> campaignId -> overrides so edits never leak across time-travel dates */
+  campaignEditsByDate: Record<string, Record<string, CampaignEdit>>;
+  /** Keyed by asOfDate -> custom campaigns added on that snapshot */
+  customCampaignsByDate: Record<string, CustomCampaign[]>;
+  /** Keyed by asOfDate -> deleted campaign IDs */
+  deletedCampaignIdsByDate: Record<string, string[]>;
   tasks: TaskItem[];
   chatMessages: ChatMessage[];
 }
@@ -187,7 +207,11 @@ export interface LiveSnapshotView {
   actuals: SnapshotActuals;
   campaigns: CampaignRow[];
   blendedCac: number | null;
+  attributedCac: number | null;
+  /** Attributed visitors / confirmed registrations (excludes unattributed walk-ins from numerator) */
   overallShowUpPct: number;
+  /** confirmed - attributedVisitors */
+  confirmedNoShows: number;
   unspentBudget: number;
   pacingSeries: DailyPacingPoint[];
   signals: DiagnosticSignal[];
@@ -220,11 +244,13 @@ export interface LiveContextPayload {
     uniqueVerifiedVisitors: number;
     attributedVisitors: number;
     unattributedWalkIns: number;
+    confirmedNoShows: number;
     day1Visitors: number;
     day2Visitors: number;
     bothDaysVisitors: number;
     blendedCacInr: number | null;
-    overallShowUpPct: number;
+    attributedCacInr: number | null;
+    confirmedShowUpPct: number;
   };
   campaigns: Array<{
     id: string;
