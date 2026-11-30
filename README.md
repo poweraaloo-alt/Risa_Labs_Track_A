@@ -1,5 +1,8 @@
 # RISA Growth Center — CampusFest 2026 (Track A: Attendee Growth)
 
+> ### 🚀 Live App: **[https://risa-labs-track-a.vercel.app/](https://risa-labs-track-a.vercel.app/)**
+> *Deployed on Vercel (Next.js App Router + live `/api/chat` AI Growth Analyst).*
+
 A full-stack **Growth Command Center** built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **Recharts**, and **`@google/genai`** (`gemini-4-hydrogen` with `gemini-3.5-flash-lite` fallback), backed by the 11-sheet `Attendee Dataset.xlsx` workbook as its immutable historical baseline.
 
 ---
@@ -8,9 +11,9 @@ A full-stack **Growth Command Center** built with **Next.js (App Router)**, **Ty
 
 ### Architecture
 - **Build-Time Data Ingestion ([`scripts/build-dataset.py`](scripts/build-dataset.py)):** Parses all 11 sheets of `Attendee Dataset.xlsx` into a pre-aggregated, compact JSON snapshot index at [`src/data/baseline.json`](src/data/baseline.json) (`71.4 KB` < `100 KB`, covering `96` daily IST snapshots from `2026-01-15` to `2026-04-20` + `481` deduplicated `Daily Marketing` rows). Zero runtime Excel parsing overhead; raw person-level rows are never sent to the browser or LLM.
-- **Time-Travel & Date-Scoped Persistent State (`localStorage`):** Campaign edits (`campaignEditsByDate`), custom campaigns (`customCampaignsByDate`), deleted campaigns (`deletedCampaignIdsByDate`), Execution Board tasks, and chat threads persist under schema key `risa_growth_center_track_a_v2`. Scoping campaign edits by `asOfDate` ensures edits on an earlier date (e.g., `2026-03-15`) recompute KPIs, Diagnostic Signals, and `liveContext` cleanly without leaking into other snapshots (`2026-02-15` Launch Plan or `2026-04-20` Final). Includes a one-click **Reset Demo Changes** button.
-- **Server-Side AI Analyst ([`src/app/api/chat/route.ts`](src/app/api/chat/route.ts)):** Uses `@google/genai` (`gemini-4-hydrogen`, fallback `gemini-3.5-flash-lite`) with a `< 5 KB` (`4,034` bytes) `liveContext` payload containing the active snapshot KPIs, live campaign table, and current tasks.
-- **Deployment Target:** Vercel (zero-config Next.js App Router + serverless `/api/chat` route).
+- **Time-Travel & Date-Scoped Persistent State (`localStorage`):** Campaign edits (`campaignEditsByDate`), custom campaigns (`customCampaignsByDate`), deleted campaigns (`deletedCampaignIdsByDate`), Execution Board tasks, and chat threads persist under schema key `risa_growth_center_track_a_v3`. Scoping campaign edits by `asOfDate` ensures edits on an earlier date (e.g., `2026-03-15`) recompute KPIs, Diagnostic Signals, and `liveContext` cleanly without leaking into other snapshots (`2026-02-15` Launch Plan or `2026-04-20` Final). Includes a one-click **Reset Demo Changes** button.
+- **Server-Side AI Analyst ([`src/app/api/chat/route.ts`](src/app/api/chat/route.ts)):** Uses `@google/genai` (`gemini-4-hydrogen`, fallback `gemini-3.5-flash-lite`) with a compact baseline `liveContext` (`4,084` bytes; `32 KB` ceiling for custom campaign/task mutations) containing the active snapshot KPIs, live campaign table, and current tasks.
+- **Deployment Target:** Vercel ([https://risa-labs-track-a.vercel.app/](https://risa-labs-track-a.vercel.app/)) — zero-config Next.js App Router + serverless `/api/chat` route.
 
 ### Local Setup
 ```bash
