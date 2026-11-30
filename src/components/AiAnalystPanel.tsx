@@ -117,7 +117,7 @@ export function AiAnalystPanel({
               </div>
               <div className="space-y-1.5 text-sm">
                 <p className="font-semibold">
-                  Grounded in live CampusFest 2025 metrics ({liveContext.snapshotDate})
+                  Grounded in live CampusFest 2026 metrics ({liveContext.snapshotDate})
                 </p>
                 <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                   Ask for root-cause diagnostics, live CAC/budget reallocation math, multi-turn

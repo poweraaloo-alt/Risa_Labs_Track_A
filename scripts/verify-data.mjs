@@ -41,9 +41,9 @@ assert.equal(dq.personTypes.test, 10);
 assert.equal(dq.checkInExclusions.deniedExcluded, 50);
 assert.equal(dq.checkInExclusions.unverifiedOrPendingExcluded, 30);
 
-// 2. Final 2025-04-20 ground truth (including deduped top-of-funnel and 77.0% confirmed show-up)
-const finalSnap = data.dailySnapshots["2025-04-20"];
-assert.ok(finalSnap, "Missing 2025-04-20 snapshot");
+// 2. Final 2026-04-20 ground truth (including deduped top-of-funnel and 77.0% confirmed show-up)
+const finalSnap = data.dailySnapshots["2026-04-20"];
+assert.ok(finalSnap, "Missing 2026-04-20 snapshot");
 const finalTarget = data.metadata.targets[finalSnap.ti];
 assert.equal(finalTarget.targetVersion, "Attendee revised plan");
 assert.equal(finalTarget.identified, 3600);
@@ -76,7 +76,7 @@ assert.equal(confirmedShowUpPct, 77.0, "Confirmed show-up rate must be 77.0% (19
 const totalConfirmedNoShows = finalSnap.ac[AC.cf] - finalSnap.ac[AC.va];
 assert.equal(totalConfirmedNoShows, 575, "Confirmed no-shows must equal 575");
 
-// 3. Per-campaign ground truth on 2025-04-20 + no-show reconciliation
+// 3. Per-campaign ground truth on 2026-04-20 + no-show reconciliation
 const expectedCampaigns = {
   C01: { sp: 42000, rg: 520, cf: 480, v: 390 },
   C02: { sp: 93000, rg: 680, cf: 580, v: 340 },
@@ -99,8 +99,8 @@ for (const [cid, exp] of Object.entries(expectedCampaigns)) {
 assert.equal(sumCampaignNoShows, 575, "Campaign no-shows sum must equal 575");
 
 // 4. Time-travel snapshot isolation (zero future leakage)
-const feb15 = data.dailySnapshots["2025-02-15"];
-assert.ok(feb15, "Missing 2025-02-15 snapshot");
+const feb15 = data.dailySnapshots["2026-02-15"];
+assert.ok(feb15, "Missing 2026-02-15 snapshot");
 const febTarget = data.metadata.targets[feb15.ti];
 assert.equal(febTarget.targetVersion, "Attendee launch plan");
 assert.equal(febTarget.identified, 3200);
@@ -111,15 +111,15 @@ assert.equal(feb15.ac[AC.v], 0, "Zero check-ins before event on Feb 15");
 assert.equal(feb15.ac[AC.d1], 0);
 assert.equal(feb15.ac[AC.d2], 0);
 
-const mar15 = data.dailySnapshots["2025-03-15"];
+const mar15 = data.dailySnapshots["2026-03-15"];
 assert.equal(data.metadata.targets[mar15.ti].targetVersion, "Attendee revised plan");
 assert.equal(data.metadata.targets[mar15.ti].visitors, 2200);
 assert.equal(mar15.ac[AC.v], 0, "Zero check-ins on Mar 15");
 
-const apr11 = data.dailySnapshots["2025-04-11"];
+const apr11 = data.dailySnapshots["2026-04-11"];
 assert.equal(apr11.ac[AC.v], 0, "Zero check-ins on Apr 11 (pre-event)");
 
-const apr12 = data.dailySnapshots["2025-04-12"];
+const apr12 = data.dailySnapshots["2026-04-12"];
 assert.equal(apr12.ac[AC.d1], 1430, "Day 1 visitors on Apr 12");
 assert.equal(apr12.ac[AC.d2], 0, "Zero Day 2 visitors on Apr 12");
 

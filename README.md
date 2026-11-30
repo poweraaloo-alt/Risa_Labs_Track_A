@@ -1,4 +1,4 @@
-# RISA Growth Center — CampusFest 2025 (Track A: Attendee Growth)
+# RISA Growth Center — CampusFest 2026 (Track A: Attendee Growth)
 
 A full-stack **Growth Command Center** built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **Recharts**, and **`@google/genai`** (`gemini-4-hydrogen` with `gemini-3.5-flash-lite` fallback), backed by the 11-sheet `Attendee Dataset.xlsx` workbook as its immutable historical baseline.
 
@@ -7,8 +7,8 @@ A full-stack **Growth Command Center** built with **Next.js (App Router)**, **Ty
 ## 1. Live Architecture & Local Setup
 
 ### Architecture
-- **Build-Time Data Ingestion ([`scripts/build-dataset.py`](scripts/build-dataset.py)):** Parses all 11 sheets of `Attendee Dataset.xlsx` into a pre-aggregated, compact JSON snapshot index at [`src/data/baseline.json`](src/data/baseline.json) (`71.4 KB` < `100 KB`, covering `96` daily IST snapshots from `2025-01-15` to `2025-04-20` + `481` deduplicated `Daily Marketing` rows). Zero runtime Excel parsing overhead; raw person-level rows are never sent to the browser or LLM.
-- **Time-Travel & Date-Scoped Persistent State (`localStorage`):** Campaign edits (`campaignEditsByDate`), custom campaigns (`customCampaignsByDate`), deleted campaigns (`deletedCampaignIdsByDate`), Execution Board tasks, and chat threads persist under schema key `risa_growth_center_track_a_v2`. Scoping campaign edits by `asOfDate` ensures edits on an earlier date (e.g., `2025-03-15`) recompute KPIs, Diagnostic Signals, and `liveContext` cleanly without leaking into other snapshots (`2025-02-15` Launch Plan or `2025-04-20` Final). Includes a one-click **Reset Demo Changes** button.
+- **Build-Time Data Ingestion ([`scripts/build-dataset.py`](scripts/build-dataset.py)):** Parses all 11 sheets of `Attendee Dataset.xlsx` into a pre-aggregated, compact JSON snapshot index at [`src/data/baseline.json`](src/data/baseline.json) (`71.4 KB` < `100 KB`, covering `96` daily IST snapshots from `2026-01-15` to `2026-04-20` + `481` deduplicated `Daily Marketing` rows). Zero runtime Excel parsing overhead; raw person-level rows are never sent to the browser or LLM.
+- **Time-Travel & Date-Scoped Persistent State (`localStorage`):** Campaign edits (`campaignEditsByDate`), custom campaigns (`customCampaignsByDate`), deleted campaigns (`deletedCampaignIdsByDate`), Execution Board tasks, and chat threads persist under schema key `risa_growth_center_track_a_v2`. Scoping campaign edits by `asOfDate` ensures edits on an earlier date (e.g., `2026-03-15`) recompute KPIs, Diagnostic Signals, and `liveContext` cleanly without leaking into other snapshots (`2026-02-15` Launch Plan or `2026-04-20` Final). Includes a one-click **Reset Demo Changes** button.
 - **Server-Side AI Analyst ([`src/app/api/chat/route.ts`](src/app/api/chat/route.ts)):** Uses `@google/genai` (`gemini-4-hydrogen`, fallback `gemini-3.5-flash-lite`) with a `< 5 KB` (`4,034` bytes) `liveContext` payload containing the active snapshot KPIs, live campaign table, and current tasks.
 - **Deployment Target:** Vercel (zero-config Next.js App Router + serverless `/api/chat` route).
 
@@ -52,11 +52,11 @@ All 11 sheets (`Read me`, `Field guide`, `Event`, `Targets`, `Campaigns`, `Daily
    - **Confirmed Show-Up Rate (`77.0%`):** Strictly `1,925 campaign-attributed visitors / 2,500 confirmed external registrations = 77.0%`, leaving **575 confirmed no-shows** (`240 + 115 + 90 + 35 + 45 + 30 + 20`).
    - **Incremental Walk-Ins (`+125`):** `125` verified external visitors had null `campaign_id`/`registration_id`. They are displayed separately as incremental attendance (`1,925 attributed + 125 walk-ins = 2,050 total unique external verified visitors`) and never mixed into the confirmed show-up rate numerator.
 4. **IST Time-Travel Snapshot Logic (`23:59:59+05:30`):**
-   - Zero future leakage across `Targets` (`Attendee launch plan` on `2025-01-15` → `Attendee revised plan` on `2025-03-15`), `Daily Marketing`, `People`, `Registrations`, `Registration History` (latest state as of `asOfDate`), and `Check-ins`.
+   - Zero future leakage across `Targets` (`Attendee launch plan` on `2026-01-15` → `Attendee revised plan` on `2026-03-15`), `Daily Marketing`, `People`, `Registrations`, `Registration History` (latest state as of `asOfDate`), and `Check-ins`.
 5. **Directional Top-of-Funnel (Deduped from 481 Rows):**
    - `Impressions`: `1,029,015` · `Clicks`: `32,070` · `Reported Reach`: `666,297` · `Landing Page Sessions`: `24,645` · `Registration Starts`: `5,548`. Explicitly labeled as directional platform event counts, not globally deduplicated people.
 
-### Verified Baseline Table (As of `2025-04-20`, Revised Plan)
+### Verified Baseline Table (As of `2026-04-20`, Revised Plan)
 
 | Campaign | ID | Owner | Spend (₹) | External Regs | Confirmed | Verified Visitors | No-Shows | Show-up % | CAC (₹) |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -72,14 +72,14 @@ All 11 sheets (`Read me`, `Field guide`, `Event`, `Targets`, `Campaigns`, `Daily
 | **Total Event Attendance** | — | — | **₹2,74,000** | **2,800** | **2,500** | **2,050** | — | — | **₹133.7** |
 
 - **Historical Targets (Revised Plan, Mar 15):** Identified External `3,600` (Actual `3,625`) · Registrations `3,200` (Actual `2,800`) · Unique External Visitors `2,200` (Actual `2,050`) · Budget `₹3,00,000` (Actual `₹2,74,000`, `₹26,000` unspent).
-- **Attendance Split:** Day 1 (`2025-04-12`): `1,430` · Day 2 (`2025-04-13`): `1,345` · Both days: `725`.
+- **Attendance Split:** Day 1 (`2026-04-12`): `1,430` · Day 2 (`2026-04-13`): `1,345` · Both days: `725`.
 - **Registration Statuses:** `2,500` confirmed · `183` cancelled · `88` waitlisted · `29` interested.
 
 ---
 
 ## 3. Bengaluru Growth Strategy & Quantitative Model (Beyond the Historical Dataset)
 
-The `Attendee Dataset.xlsx` workbook serves as the historical CampusFest 2025 benchmark. For the forward-looking growth plan, we built an original Bengaluru attendee acquisition model incorporating city sizing, venue capacity limits, 5 ranked strategies (including net-new initiatives beyond the 7 baseline channels), and explicit rejections.
+The `Attendee Dataset.xlsx` workbook serves as the historical CampusFest 2026 benchmark. For the forward-looking growth plan, we built an original Bengaluru attendee acquisition model incorporating city sizing, venue capacity limits, 5 ranked strategies (including net-new initiatives beyond the 7 baseline channels), and explicit rejections.
 
 ### 3.1 City Justification & Addressable Audience Sizing (Bengaluru)
 - **Why Bengaluru:**
@@ -134,7 +134,7 @@ Scoring formula: **`RICE = (Reach × Impact × Confidence) / Effort`** (`Reach` 
 
 ### 3.6 Fact vs. Assumption Table (Strategy Calculations)
 
-| Category | Observed Source Fact (`baseline.json` `2025-04-20`) | External Benchmark / Constraint | Model Assumption / Projection |
+| Category | Observed Source Fact (`baseline.json` `2026-04-20`) | External Benchmark / Constraint | Model Assumption / Projection |
 |---|---|---|---|
 | **Show-Up Rate** | `1,925 / 2,500 = 77.0%` confirmed show-up (`575` no-shows); `+125` walk-ins separate | Event/conference reminders lift attendance `8–12 pp` | WhatsApp 24h concierge + pre-verified QR lifts show-up to `84%` (`+320` visitors from existing funnel) |
 | **Channel CAC** | `C04` `₹80.5`, `C05` `₹69.1`, `C06` `₹71.8` vs `C02` `₹273.5`, `C03` `₹337.1` | Bengaluru urban college density (`1,148` colleges, AISHE) | Scaling `C04` + Squad Pass yields `₹80–₹105` marginal CAC up to `~1,300` visitors before saturation |
@@ -185,7 +185,7 @@ Scoring formula: **`RICE = (Reach × Impact × Confidence) / Effort`** (`Reach` 
 - **Reused Source Data:** `Attendee Dataset.xlsx` (synthetic 11-sheet workbook) used unchanged as the immutable baseline.
 - **Replaced Legacy Prototype:** Replaced the earlier static single-page HTML prototype (`index.html`, `data.json`, `analytics.json`, which had `2,840` un-filtered registrations and `1,032,918` un-deduped impressions) with a full-stack Next.js + TypeScript + Recharts + Gemini AI application.
 - **Verified Checks:**
-  - `npm run verify-data` verifies `baseline.json` (`71.4 KB`), exact dedup counts, `77.0%` confirmed show-up (`575` no-shows), `1,029,015` impressions, `32,070` clicks, `666,297` reach, and strict `2025-02-15` / `2025-03-15` / `2025-04-11` / `2025-04-12` time-travel isolation.
+  - `npm run verify-data` verifies `baseline.json` (`71.4 KB`), exact dedup counts, `77.0%` confirmed show-up (`575` no-shows), `1,029,015` impressions, `32,070` clicks, `666,297` reach, and strict `2026-02-15` / `2026-03-15` / `2026-04-11` / `2026-04-12` time-travel isolation.
   - `node scripts/test-acceptance.mjs` verifies `< 5 KB` (`4,034` bytes) `/api/chat` `liveContext` payload and live Paid Social spend mutation arithmetic (`₹3,67,000` total spend, `₹547.1` CAC).
 
 ### Known Limitations

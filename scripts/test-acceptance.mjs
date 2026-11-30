@@ -10,7 +10,7 @@ const baseline = JSON.parse(
 );
 
 // 1. Verify liveContext payload stays well under 5 KB (< 5120 bytes)
-const finalSnap = baseline.dailySnapshots["2025-04-20"];
+const finalSnap = baseline.dailySnapshots["2026-04-20"];
 const target = baseline.metadata.targets[finalSnap.ti];
 const ac = finalSnap.ac;
 const campaigns = baseline.metadata.campaigns.map((meta) => {
@@ -31,7 +31,7 @@ const campaigns = baseline.metadata.campaigns.map((meta) => {
 });
 
 const liveContext = {
-  snapshotDate: "2025-04-20",
+  snapshotDate: "2026-04-20",
   targetVersion: target.targetVersion,
   targets: {
     identifiedExternal: target.identified,
@@ -92,7 +92,7 @@ assert.equal(updatedSpend, 367000);
 assert.equal(updatedCac, 547.1);
 
 // 3. Verify date-scoped edit isolation check (Mar 15 baseline unaffected by Apr 20 edit)
-const mar15 = baseline.dailySnapshots["2025-03-15"];
+const mar15 = baseline.dailySnapshots["2026-03-15"];
 assert.equal(mar15.ac[13], 0, "Mar 15 visitors must be 0");
 assert.ok(mar15.ac[0] < 274000, "Mar 15 spend must reflect pre-event pacing");
 

@@ -167,7 +167,7 @@ export function ExecutionBoardTab({
             owner: "Meera Iyer",
             campaignId: campaigns[0]?.id ?? "C01",
             campaignName: campaigns[0]?.name ?? "Campus Ambassadors",
-            dueDate: "2025-04-10",
+            dueDate: "2026-04-10",
             priority: "High",
             status: "To Do",
             aiAssisted: false,

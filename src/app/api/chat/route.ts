@@ -42,7 +42,7 @@ const proposeCreateTaskDecl: FunctionDeclaration = {
       },
       due_date: {
         type: Type.STRING,
-        description: "Due date in YYYY-MM-DD format (e.g., 2025-04-10).",
+        description: "Due date in YYYY-MM-DD format (e.g., 2026-04-10).",
       },
       priority: {
         type: Type.STRING,
@@ -154,7 +154,7 @@ function buildSystemInstruction(
   snapshotDate: string,
   liveContext: LiveContextPayload
 ): string {
-  return `You are the RISA Growth Analyst for CampusFest 2025 (Track A: Attendee Growth).
+  return `You are the RISA Growth Analyst for CampusFest 2026 (Track A: Attendee Growth).
 You must answer STRICTLY from the LIVE_CONTEXT JSON below (active snapshot date: ${snapshotDate}, Asia/Kolkata IST).
 
 CRITICAL GROUNDING & MATH RULES:
@@ -296,7 +296,7 @@ export async function POST(req: Request) {
           owner: String(args.owner ?? matchedCampaign?.owner ?? "Meera Iyer"),
           campaignName: matchedCampaign?.name ?? campaignName,
           campaignId: matchedCampaign?.id,
-          dueDate: String(args.due_date ?? "2025-04-10"),
+          dueDate: String(args.due_date ?? "2026-04-10"),
           priority: normalizePriority(args.priority),
           rationale: String(args.rationale ?? "Recommended by AI Growth Analyst."),
         };

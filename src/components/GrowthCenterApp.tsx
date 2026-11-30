@@ -229,7 +229,7 @@ export function GrowthCenterApp() {
       owner: signal.suggestedOwner,
       campaignId: signal.campaignId,
       campaignName: signal.campaignName,
-      dueDate: "2025-04-10",
+      dueDate: "2026-04-10",
       priority: signal.suggestedPriority,
       status: "To Do",
       aiAssisted: false,
@@ -505,7 +505,7 @@ export function GrowthCenterApp() {
                   </span>
                 </div>
                 <p className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
-                  15 Jan – 20 Apr 2025 (IST) · Active Target Plan:{" "}
+                  15 Jan – 20 Apr 2026 (IST) · Active Target Plan:{" "}
                   <strong style={{ color: "var(--text-primary)" }}>{view.targetVersion}</strong>
                 </p>
               </div>

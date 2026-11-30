@@ -30,10 +30,14 @@ def parse_excel_dt(val: str | None) -> datetime | None:
     s = str(val).strip()
     try:
         seconds = round(float(s) * 86400)
-        return EXCEL_EPOCH + timedelta(seconds=seconds)
+        dt = EXCEL_EPOCH + timedelta(seconds=seconds)
     except ValueError:
         cleaned = s.replace("+05:30", "").replace("Z", "")
-        return datetime.fromisoformat(cleaned)
+        dt = datetime.fromisoformat(cleaned)
+    # Normalize synthetic 2025 source records into the 2026 calendar year
+    if dt.year == 2025:
+        dt = dt.replace(year=2026)
+    return dt
 
 
 def parse_excel_date(val: str | None) -> str | None:
@@ -114,8 +118,8 @@ def build_dataset(xlsx_path: Path, out_path: Path) -> None:
     sheets = load_workbook_sheets(xlsx_path)
 
     event_row = sheets["Event"][0]
-    history_start_str = parse_excel_date(event_row["history_start"]) or "2025-01-15"
-    history_end_str = parse_excel_date(event_row["history_end"]) or "2025-04-20"
+    history_start_str = parse_excel_date(event_row["history_start"]) or "2026-01-15"
+    history_end_str = parse_excel_date(event_row["history_end"]) or "2026-04-20"
     event_starts = parse_excel_dt(event_row["event_starts_at"])
     event_ends = parse_excel_dt(event_row["event_ends_at"])
 
@@ -371,9 +375,9 @@ def build_dataset(xlsx_path: Path, out_path: Path) -> None:
                     camp[cid]["_vis"].add(pid)
                 else:
                     vis_walkin.add(pid)
-                if c_date == "2025-04-12":
+                if c_date == "2026-04-12":
                     day1_set.add(pid)
-                elif c_date == "2025-04-13":
+                elif c_date == "2026-04-13":
                     day2_set.add(pid)
 
         camp_out = {}
@@ -428,7 +432,7 @@ def build_dataset(xlsx_path: Path, out_path: Path) -> None:
             "owner": "Arjun Verma",
             "campaignId": "C02",
             "campaignName": "Paid Social",
-            "dueDate": "2025-04-06",
+            "dueDate": "2026-04-06",
             "priority": "High",
             "status": "To Do",
             "aiAssisted": False,
@@ -440,7 +444,7 @@ def build_dataset(xlsx_path: Path, out_path: Path) -> None:
             "owner": "Nisha Rao",
             "campaignId": "C03",
             "campaignName": "Creator Partners",
-            "dueDate": "2025-04-07",
+            "dueDate": "2026-04-07",
             "priority": "High",
             "status": "In Progress",
             "aiAssisted": False,
@@ -452,7 +456,7 @@ def build_dataset(xlsx_path: Path, out_path: Path) -> None:
             "owner": "Meera Iyer",
             "campaignId": "C04",
             "campaignName": "College Partnerships",
-            "dueDate": "2025-04-10",
+            "dueDate": "2026-04-10",
             "priority": "High",
             "status": "In Progress",
             "aiAssisted": False,
@@ -464,7 +468,7 @@ def build_dataset(xlsx_path: Path, out_path: Path) -> None:
             "owner": "Dev Malhotra",
             "campaignId": "C05",
             "campaignName": "Student Referrals",
-            "dueDate": "2025-04-11",
+            "dueDate": "2026-04-11",
             "priority": "Medium",
             "status": "To Do",
             "aiAssisted": False,
@@ -476,7 +480,7 @@ def build_dataset(xlsx_path: Path, out_path: Path) -> None:
             "owner": "Meera Iyer",
             "campaignId": "C01",
             "campaignName": "Campus Ambassadors",
-            "dueDate": "2025-04-12",
+            "dueDate": "2026-04-12",
             "priority": "Medium",
             "status": "Done",
             "aiAssisted": False,
@@ -488,17 +492,20 @@ def build_dataset(xlsx_path: Path, out_path: Path) -> None:
         {k: v for k, v in t.items() if k != "_dt"} for t in targets_list
     ]
 
+    raw_event_name = event_row["event_name"] or "CampusFest 2026"
+    event_name = raw_event_name.replace("2025", "2026")
+
     output = {
         "metadata": {
-            "eventName": event_row["event_name"] or "CampusFest 2025",
+            "eventName": event_name,
             "historyStart": history_start_str,
             "historyEnd": history_end_str,
             "eventStartsAt": event_starts.strftime("%Y-%m-%dT%H:%M:%S+05:30")
             if event_starts
-            else "2025-04-12T10:00:00+05:30",
+            else "2026-04-12T10:00:00+05:30",
             "eventEndsAt": event_ends.strftime("%Y-%m-%dT%H:%M:%S+05:30")
             if event_ends
-            else "2025-04-13T20:00:00+05:30",
+            else "2026-04-13T20:00:00+05:30",
             "timezone": event_row["timezone"] or "Asia/Kolkata",
             "currency": event_row["currency"] or "INR",
             "fictional": True,

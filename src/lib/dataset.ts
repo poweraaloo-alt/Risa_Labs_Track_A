@@ -53,15 +53,15 @@ interface BaselineFile {
 
 const baseline = baselineRaw as unknown as BaselineFile;
 
-export const STORAGE_KEY = "risa_growth_center_track_a_v2";
-export const SCHEMA_VERSION = 2;
-export const DEFAULT_AS_OF_DATE = baseline.metadata.historyEnd; // 2025-04-20
+export const STORAGE_KEY = "risa_growth_center_track_a_v3";
+export const SCHEMA_VERSION = 3;
+export const DEFAULT_AS_OF_DATE = baseline.metadata.historyEnd; // 2026-04-20
 
 export const QUICK_SNAPSHOT_PILLS = [
-  { date: "2025-02-15", label: "Feb 15 (Launch Plan)" },
-  { date: "2025-03-15", label: "Mar 15 (Plan Revised)" },
-  { date: "2025-04-11", label: "Apr 11 (Pre-Event)" },
-  { date: "2025-04-20", label: "Apr 20 (Final)" },
+  { date: "2026-02-15", label: "Feb 15 (Launch Plan)" },
+  { date: "2026-03-15", label: "Mar 15 (Plan Revised)" },
+  { date: "2026-04-11", label: "Apr 11 (Pre-Event)" },
+  { date: "2026-04-20", label: "Apr 20 (Final)" },
 ] as const;
 
 export function getBaselineMetadata() {

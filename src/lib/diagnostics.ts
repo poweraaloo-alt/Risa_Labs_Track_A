@@ -16,7 +16,7 @@ export function computeDiagnosticSignals(
   asOfDate: string
 ): DiagnosticSignal[] {
   const signals: DiagnosticSignal[] = [];
-  const hasEventCheckIns = actuals.visitors > 0 || asOfDate >= "2025-04-12";
+  const hasEventCheckIns = actuals.visitors > 0 || asOfDate >= "2026-04-12";
 
   for (const c of campaigns) {
     if (c.status === "Stopped") continue;

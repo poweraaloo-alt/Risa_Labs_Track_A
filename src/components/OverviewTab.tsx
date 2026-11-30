@@ -71,7 +71,7 @@ export function OverviewTab({
 
   // Projected Outcomes model
   const projection = useMemo(() => {
-    const isPreEvent = actuals.visitors === 0 && view.asOfDate < "2025-04-12";
+    const isPreEvent = actuals.visitors === 0 && view.asOfDate < "2026-04-12";
     const paidSocial = campaigns.find((c) => c.id === "C02");
     const targetScaleChannel =
       campaigns.find((c) => c.id === "C05") ??
@@ -692,10 +692,10 @@ export function OverviewTab({
                 }}
               />
               <Legend wrapperStyle={{ fontSize: "12px" }} />
-              {view.asOfDate >= "2025-03-15" && (
+              {view.asOfDate >= "2026-03-15" && (
                 <ReferenceLine
                   yAxisId="left"
-                  x="2025-03-15"
+                  x="2026-03-15"
                   stroke="#f59e0b"
                   strokeDasharray="4 4"
                   label={{ value: "Mar 15 Plan Revised", fill: "#f59e0b", fontSize: 11, position: "top" }}
