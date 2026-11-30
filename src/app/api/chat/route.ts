@@ -215,14 +215,15 @@ export async function POST(req: Request) {
       );
     }
 
+    const MAX_LIVE_CONTEXT_BYTES = 32768; // 32 KB ceiling to allow custom campaigns & tasks during live testing
     const liveContextBytes = Buffer.byteLength(
       JSON.stringify(body.liveContext),
       "utf8"
     );
-    if (liveContextBytes > 5120) {
+    if (liveContextBytes > MAX_LIVE_CONTEXT_BYTES) {
       return NextResponse.json(
         {
-          error: `liveContext payload too large (${liveContextBytes} bytes > 5120 byte limit).`,
+          error: `liveContext payload too large (${liveContextBytes} bytes > ${MAX_LIVE_CONTEXT_BYTES} byte limit).`,
         },
         { status: 413 }
       );
@@ -280,6 +281,7 @@ export async function POST(req: Request) {
     }
 
     let proposedAction: ProposedAction | undefined;
+    let unmatchedCampaignMessage: string | undefined;
     const fc = response.functionCalls?.[0];
     if (fc) {
       const args = (fc.args ?? {}) as Record<string, unknown>;
@@ -299,24 +301,31 @@ export async function POST(req: Request) {
           rationale: String(args.rationale ?? "Recommended by AI Growth Analyst."),
         };
       } else if (fc.name === "propose_update_campaign") {
-        const campaignId = String(args.campaign_id ?? "");
-        const campaignName = String(args.campaign_name ?? "");
+        const campaignId = String(args.campaign_id ?? "").trim();
+        const campaignName = String(args.campaign_name ?? "").trim();
         const matched = body.liveContext.campaigns.find(
           (c) =>
-            c.id.toLowerCase() === campaignId.toLowerCase() ||
-            c.name.toLowerCase() === campaignName.toLowerCase()
+            (campaignId && c.id.toLowerCase() === campaignId.toLowerCase()) ||
+            (campaignName && c.name.toLowerCase() === campaignName.toLowerCase())
         );
-        proposedAction = {
-          type: "update_campaign",
-          campaignId: matched?.id ?? campaignId,
-          campaignName: matched?.name ?? campaignName,
-          newSpendInr:
-            typeof args.new_spend_inr === "number"
-              ? Math.round(args.new_spend_inr)
-              : undefined,
-          newStatus: normalizeStatus(args.new_status),
-          rationale: String(args.rationale ?? "Recommended by AI Growth Analyst."),
-        };
+        if (!matched) {
+          const validList = body.liveContext.campaigns
+            .map((c) => `${c.name} (${c.id})`)
+            .join(", ");
+          unmatchedCampaignMessage = `I couldn't match a campaign named "${campaignName || campaignId}" in the current snapshot. Available campaigns are: ${validList}. Please clarify which campaign you'd like to update (or ask to launch a new one).`;
+        } else {
+          proposedAction = {
+            type: "update_campaign",
+            campaignId: matched.id,
+            campaignName: matched.name,
+            newSpendInr:
+              typeof args.new_spend_inr === "number"
+                ? Math.max(0, Math.round(args.new_spend_inr))
+                : undefined,
+            newStatus: normalizeStatus(args.new_status),
+            rationale: String(args.rationale ?? "Recommended by AI Growth Analyst."),
+          };
+        }
       } else if (fc.name === "propose_create_campaign") {
         const spend = Math.max(0, Math.round(Number(args.spend_inr ?? 0)));
         const alloc = Math.max(
@@ -350,7 +359,7 @@ export async function POST(req: Request) {
       }
     }
 
-    let reply = response.text?.trim() ?? "";
+    let reply = unmatchedCampaignMessage ?? response.text?.trim() ?? "";
     if (!reply && proposedAction) {
       if (proposedAction.type === "create_task") {
         reply = `I've prepared a task proposal for **${proposedAction.owner}** on **${proposedAction.campaignName}**. Review the details below and click **Confirm & Apply** to add it to the Execution Board.`;
