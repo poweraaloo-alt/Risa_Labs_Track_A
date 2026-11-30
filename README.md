@@ -103,7 +103,7 @@ The `Attendee Dataset.xlsx` workbook serves as the historical CampusFest 2025 be
 | **Identified External Leads** | 3,625 | **4,200** | **5,500** | Club rosters + bootcamp roadshows + WhatsApp capture |
 | **External Registrations** | 2,800 | **3,400** | **4,500** | Squad Pass frictionless 3-for-2 checkout |
 | **Confirmed Registrations** | 2,500 | **3,100** | **4,150** | Automated WhatsApp RSVP confirmation (`91%` reg→conf) |
-| **Unique Verified Visitors** | 2,050 (`1,925` attr + `125` walk-in) | **2,600** | **3,500** | `83.9%`–`84.3%` target show-up (within `3,800` venue cap) |
+| **Unique Verified Visitors** | 2,050 (`1,925` attr + `125` walk-in) | **2,600** (`2,490` attr + `~110` walk-in) | **3,500** (`3,390` attr + `~110` walk-in) | `80.3%`–`81.7%` confirmed show-up (`+~110` walk-ins; within `3,800` venue cap) |
 | **Blended CAC** | ₹133.7 | **₹115.4** | **₹108.6** | Sub-₹100 campus/referral mix offsets offline pop-ups |
 
 ### 3.4 Five Ranked Growth Strategies (RICE Prioritization Table)
@@ -116,7 +116,7 @@ Scoring formula: **`RICE = (Reach × Impact × Confidence) / Effort`** (`Reach` 
 | **2** | **Squad Pass (3-for-2 Group Ticket) + Waitlist Recovery** *(Net-New + `C05`)* | 1,000 | 2.5 | 0.85 | 2.5 | **850** | ₹45,000 | Wk 2–4 | **+560** | Group share rate ≥ `28%`, waitlist recovery ≥ `55%` | Requires multi-seat checkout flow + automated unlock alerts; cannibalizes ~10% solo referrals (`C05`), netted in forecast. |
 | **3** | **WhatsApp RSVP Concierge & 24h Gate QR Pre-Verify** *(Net-New Retention Layer)* | 1,800* | 2.0 | 0.85 | 4.0 | **765** | ₹35,000 | Wk 2–4 | **+320** *(no-show lift)* | Lift confirmed show-up from `77.0%` → `85%+` | Depends on WhatsApp Business template approval; risk of opt-out fatigue if >3 messages sent. |
 | **4** | **Bengaluru Tech Park & Bootcamp Weekend Pop-Ups** *(Net-New Offline B2C)* | 800 | 2.0 | 0.75 | 3.5 | **343** | ₹85,000 | Wk 2–3 | **+440** | On-spot QR scan→confirm ≥ `65%`, CAC ≤ `₹195` | Depends on venue permissions in Koramangala/HSR/Whitefield; weather & weekend traffic risk; captures builder segment outside colleges. |
-| **5** | **High-Intent Search + Campus Discord Micro-Drops** *(Optimized `C06` + `C07`)* | 650 | 1.5 | 0.85 | 3.0 | **276** | ₹40,000 | Wk 1–4 | **+360** | Search CPA ≤ `₹85`, Discord opt-in→visit ≥ `85%` | Limited Bengaluru search volume ceiling (`~650` intent queries); overlaps minimally with offline pop-ups. |
+| **5** | **High-Intent Search + Campus Discord Micro-Drops** *(Optimized `C06` + `C07`)* | 650 | 1.5 | 0.85 | 3.0 | **276** | ₹40,000 | Wk 1–4 | **+360** | Search CPCR ≤ `₹85` (visitor CAC ≤ `₹115`), Discord opt-in→visit ≥ `85%` | Limited Bengaluru search volume ceiling (`~650` intent queries); overlaps minimally with offline pop-ups. |
 
 *\*Note on Rank 3 Reach: `1,800` represents existing confirmed/warm registrants nudged via the WhatsApp RSVP Concierge rather than net-new top-of-funnel leads.*
 
